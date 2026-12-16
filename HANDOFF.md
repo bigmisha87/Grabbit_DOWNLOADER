@@ -40,10 +40,17 @@ Read this first, then `README.md` and `CREDITS.txt`.
   - Cancel works.
   - Settings persist.
   - All tests used local test files, not real sites.
-- **Not tested:**
-  - Real Windows.
-  - Real macOS.
-  - Real sites. The cloud machine could not reach YouTube, Instagram and the rest.
+- **Tested on real Windows 11 (16.12.2026)** with real links:
+  - Downloaded: YouTube (MP4, MP3, WAV), Instagram reels and multi-video posts, TikTok, Facebook, Pinterest (video and image), SoundCloud, Behance, Vimeo (through its embed player), an X image.
+  - Read but not downloaded: a YouTube Short.
+  - Reading a YouTube link takes about 15 seconds, mostly QuickJS; the same link with Node took about 7. The download then reads the link again.
+  - Instagram picture posts, and the Reddit link tried, asked for a login. "Sign in with your browser" is not tested.
+- **Not tested:** real macOS. `download/Grabbit-Mac.zip` was rebuilt on 16.12.2026 with the same code as Windows, and its structure and signature were checked, but it was never opened on a Mac.
+  - The Neutralinojs Mac program is marked as built for macOS 15.0, while `Info.plist` and the README promise 10.15. Check on an older Mac before relying on that.
+- **Windows Defender blocks the Neutralinojs 6.11.0 zip** that `build.sh` downloads (`Trojan:Win32/Suschil!rfn`). It may be a false positive, but that is not confirmed.
+  - Grabbit.exe itself scans clean.
+  - The current Windows build was made without that zip: `neu build` for `resources.neu`, then postject put it into the previous clean Grabbit.exe.
+  - The Mac build was made the same way with `packaging/repack-mac.py` (postject crashes on an already packed Mac program), then `rcodesign sign Grabbit.app`.
 
 **Your first job:** test on this computer with real links, then fix what breaks. Use the app in `download/` for the matching system:
 - YouTube MP4 at 1080p, then MP3 of the same video.
@@ -60,14 +67,22 @@ packaging/               Info.plist for the Mac app, README-Windows.txt / README
 design/                  icon.svg + icon-1024.png, render.js (icon PNG), shots.js (screenshots for the website)
 resources/
   index.html             the whole UI (header, link bar, card, downloads list, settings sheet, credits, setup overlay)
-  styles.css             design; dark/light/auto, RTL aware, 880px breakpoint
-  fonts.css, fonts/      IBM Plex Sans Hebrew, Karantina, IBM Plex Mono (local woff2 subsets)
+  styles.css             design; dark/light/auto, RTL aware, 7 named font sizes in rem, container queries
+  fonts.css, fonts/      IBM Plex Sans Hebrew, Karantina (local woff2 subsets)
   js/sys.js              OS helpers: quoting, run() with line streaming, kill, mkdirp, rmrf, reveal, openPath
   js/engines.js          engine download/install/update, versions
   js/grab.js             link analysis, routing, yt-dlp / gallery-dl command building, progress parsing, file moving
   js/i18n.js             Hebrew + English strings
   js/app.js              UI state, settings, queue (MAX_PARALLEL = 2), clipboard pick-up, drag & drop
+mcp/                     MCP server (Node) so any AI program can download with Grabbit; see mcp/README.md
+app/                     the unpacked Grabbit.exe used on Misha's computer (not in git); the desktop shortcut points here
 ```
+
+**MCP server**
+- `mcp/src/engine.js` loads `sys.js` and `grab.js` from `resources/js` under Node. Anything new those files use from Neutralino must be added to its stand-in.
+- It shares the app's engines and settings, but has its own temporary folder.
+- After changing `resources/js`, run `node mcp/test/smoke.js --real`.
+- After rebuilding the Windows app, also copy `Grabbit.exe` to `app/`.
 
 ## How it works
 **Shell**
@@ -100,6 +115,7 @@ resources/
 - yt-dlp checks for a new version at most every 12 hours.
   - It reads the `location:` header of `github.com/yt-dlp/yt-dlp/releases/latest`.
 - When a download fails as blocked, format or other, Grabbit updates once and retries.
+- The old yt-dlp folder is renamed to `yt-dlp.old` before the new one moves in. While the MCP server is downloading with it, Windows refuses the rename and the update is skipped until next time.
 
 **Security rule: no user text on the command line**
 - Options go into a yt-dlp config file: `<data>/Grabbit/jobs/<id>.conf`.
@@ -215,5 +231,8 @@ resources/
 - Ink `#f2efe9`.
 - Accent red `#ff3b2f`, only for small signals.
 - Turquoise `#1d9cc3`.
-- Fonts: Karantina for display, IBM Plex Sans Hebrew for text, IBM Plex Mono for numbers.
+- Fonts: Karantina for display, IBM Plex Sans Hebrew for everything else. No serif or slab fonts, numbers included.
+- The page is one scroll. Nothing is clipped at any window size: titles and paths wrap.
+- "View" panel above the downloads: cards in a row (`cols`), card size (`cardSize`), text size (`textSize`), saved in settings.
+- Accessibility: every control has a name, choices use `aria-pressed`, open panels keep the keyboard inside, text contrast is at least 4.5:1.
 - Hebrew is right-to-left. Keep everything working in both RTL and LTR.

@@ -1,0 +1,20 @@
+{
+  "name": "grabbit-mcp",
+  "version": "1.0.0",
+  "description": "Lets any AI program that supports MCP download video, audio and images with Grabbit.",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "author": "Misha",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node test/smoke.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

@@ -26,6 +26,11 @@ const Grab = (() => {
     try { const u = new URL(t); return u.protocol === 'http:' || u.protocol === 'https:'; } catch (e) { return false; }
   }
 
+  function vimeoPlayer(url) {
+    const m = url.match(/^https?:\/\/(?:www\.)?vimeo\.com\/(?:channels\/[^/]+\/|groups\/[^/]+\/videos\/)?(\d+)(?:\/([0-9a-f]+))?\/?(?:[?#].*)?$/i);
+    return m ? `https://player.vimeo.com/video/${m[1]}${m[2] ? '?h=' + m[2] : ''}` : null;
+  }
+
   // A link to one video that also carries a playlist (YouTube "watch?v=..&list=..").
   function hasPlaylistToo(url) {
     try { const u = new URL(url); return !!(u.searchParams.get('list') && (u.searchParams.get('v') || /youtu\.be$/.test(u.hostname))); } catch (e) { return false; }
@@ -66,13 +71,17 @@ const Grab = (() => {
     return Sys.envPrefix() + `${Sys.q(Engines.paths().ytdlp)} --ignore-config --config-locations ${Sys.q(conf)} -a ${Sys.q(urlFile)}`;
   }
 
+  // gallery-dl's Windows build ignores PYTHONUTF8 and prints in the system code page, which
+  // turns Hebrew folder names into garbage. Its own config can force UTF-8, line by line.
+  const UTF8 = { encoding: 'utf-8', errors: 'replace', line_buffering: true };
+
   // One picture lands straight in the save folder; a gallery keeps gallery-dl's own
   // folders (site/user) so many posts don't pile up loose.
   function gdlConf(settings, folder, single) {
     const extractor = { 'base-directory': folder || '.', skip: true };
     if (single) extractor.directory = [];
     if (settings.browser && settings.browser !== 'none') extractor.cookies = [settings.browser];
-    return JSON.stringify({ extractor, output: { mode: 'pipe', shorten: false, skip: true, progress: false } }, null, 1);
+    return JSON.stringify({ extractor, output: { mode: 'pipe', shorten: false, skip: true, progress: false, stdout: UTF8, stderr: UTF8 } }, null, 1);
   }
 
   async function gdlCmd(settings, folder, urlFile, extra = '', single = false) {
@@ -89,17 +98,20 @@ const Grab = (() => {
     return { raw, code: classify(raw + ' ' + errs.join(' ')) };
   }
 
+  // Order matters: yt-dlp adds login advice to many messages, so the specific causes come first.
   function classify(s) {
-    if (/confirm you.?re not a bot|sign in to confirm/i.test(s)) return 'bot';
+    if (/confirm you.?re not a bot|sign in to confirm you/i.test(s)) return 'bot';
     if (/cookie.*(database|decrypt|could not|failed)|failed to decrypt|dpapi|could not copy .*cookie|app.?bound/i.test(s)) return 'cookies';
-    if (/login|log in|sign in|cookies|private|requires authentication|rate.?limit|not available.*account|age/i.test(s)) return 'login';
+    if (/getaddrinfo|could not resolve|failed to resolve|timed out|network is unreachable|connection (refused|reset|aborted)|ssl:|certificate verify/i.test(s)) return 'network';
+    if (/drm.?protected|\bDRM\b/i.test(s)) return 'drm';
+    if (/requested format is not available/i.test(s)) return 'format';
+    if (/\b(404|410)\b|video (is )?(unavailable|not available)|(post|content|media) (is )?not available|'unavailable'|has been removed|does not exist/i.test(s)) return 'gone';
+    if (/\blog.?in\b|logged.?in|sign in|cookies|\bprivate\b|authentication|\b401\b|unauthorized|rate.?limit|not available.*account|age.?(restrict|verif|limit|gate)|confirm your age/i.test(s)) return 'login';
     if (/unsupported url|no suitable extractor|not supported/i.test(s)) return 'unsupported';
     if (/no video|there is no video|no media found|no formats? found|only images/i.test(s)) return 'novideo';
-    if (/requested format is not available/i.test(s)) return 'format';
-    if (/video unavailable|has been removed|does not exist|404/i.test(s)) return 'gone';
-    if (/http error 403|forbidden|signature|nsig|player/i.test(s)) return 'blocked';
+    if (/http error 403|forbidden|signature|nsig|player|blocked/i.test(s)) return 'blocked';
     if (/no space left|disk full|errno 28/i.test(s)) return 'disk';
-    if (/could not resolve|timed out|network|connection|getaddrinfo|ssl/i.test(s)) return 'network';
+    if (/network|connection/i.test(s)) return 'network';
     return 'other';
   }
 
@@ -151,7 +163,9 @@ const Grab = (() => {
     for (const H of [4320, 2160, 1440, 1080, 720, 480, 360, 240]) {
       const cand = vids.filter((f) => dim(f) && dim(f) <= H).sort((a, b) => (dim(b) - dim(a)) || (sizeOf(b) - sizeOf(a)));
       if (!cand.length) continue;
-      const top = cand.filter((f) => dim(f) === dim(cand[0]));
+      let top = cand.filter((f) => dim(f) === dim(cand[0]));
+      // yt-dlp picks the direct file over the streamed copy, whose bitrate reads about double.
+      if (top.some((f) => f.filesize)) top = top.filter((f) => f.filesize);
       const avc = top.find((f) => /^(avc|h264)/i.test(f.vcodec || '')) || top[0];
       const v = sizeOf(avc);
       const a = avc.acodec && avc.acodec !== 'none' ? 0 : (bestAudio ? sizeOf(bestAudio) : 0);
@@ -187,7 +201,7 @@ const Grab = (() => {
     if (r.cancelled) return { cancelled: true };
     const links = r.out.split(/\r?\n/).map((l) => l.trim()).filter((l) => /^(https?:|ytdl:)/.test(l));
     if (!links.length) return { error: errorFrom(r.err || r.out) };
-    const pics = links.filter((l) => /\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(l));
+    const pics = links.filter((l) => /\.(jpe?g|png|webp|gif|avif)(\?|$)|[?&]format=(jpe?g|png|webp)/i.test(l));
     return {
       summary: {
         kind: 'gallery', engine: 'gdl', url,
@@ -212,8 +226,15 @@ const Grab = (() => {
       if (y.info) return { summary: summarize(y.info, url) };
       return g;
     }
-    const y = await analyzeYtdlp(url, settings, wholePlaylist, holder);
+    let y = await analyzeYtdlp(url, settings, wholePlaylist, holder);
     if (y.cancelled) return y;
+    // Vimeo's normal page now wants a login, but the same video opens in its embed player.
+    const player = y.error && y.error.code === 'login' && vimeoPlayer(url);
+    if (player) {
+      const v = await analyzeYtdlp(player, settings, wholePlaylist, holder);
+      if (v.cancelled) return v;
+      if (v.info) { y = v; url = player; }
+    }
     if (y.info) {
       const s = summarize(y.info, url);
       if (s.kind !== 'image') return { summary: s };
@@ -224,7 +245,9 @@ const Grab = (() => {
     if (['novideo', 'unsupported', 'other', 'format'].includes(y.error.code) || /instagram|pinterest|pin\.it|twitter|x\.com|threads|facebook|reddit|tiktok/i.test(h)) {
       const g = await tryGdl();
       if (g.summary || g.cancelled) return g;
-      if (y.error.code === 'unsupported' && g.error && g.error.code !== 'nogdl') return { error: y.error };
+      // A picture post: the image engine's reason (login needed, deleted) is the true one,
+      // not yt-dlp's "no video here".
+      if (['novideo', 'unsupported', 'other'].includes(y.error.code) && ['login', 'gone', 'cookies', 'network', 'nogdl'].includes(g.error && g.error.code)) return { error: g.error };
     }
     return { error: y.error };
   }

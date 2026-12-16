@@ -3,6 +3,8 @@ bin/
 dist/
 release/
 resources/CREDITS.txt
+# the unpacked Windows app used on this computer
+app/
 .tmp/
 node_modules/
 .DS_Store

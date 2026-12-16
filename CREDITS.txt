@@ -56,7 +56,7 @@ QuickJS-ng 0.18.0 - a tiny JavaScript engine yt-dlp uses to read YouTube.
 
 DESIGN
 ------------------------------------------------------------------------------
-IBM Plex Sans Hebrew and IBM Plex Mono - by IBM.
+IBM Plex Sans Hebrew - by IBM.
   https://github.com/IBM/plex   License: SIL Open Font License 1.1
 Karantina - from Google Fonts.
   https://fonts.google.com/specimen/Karantina   License: SIL Open Font License 1.1

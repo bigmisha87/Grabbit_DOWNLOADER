@@ -4,7 +4,7 @@
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 
-const DEFAULTS = { folder: '', lang: '', theme: 'dark', compat: true, browser: 'none', clipboard: true, lastCheck: 0, choiceType: 'video', choiceQuality: 'best', mp3Quality: '320' };
+const DEFAULTS = { folder: '', lang: '', theme: 'dark', compat: true, browser: 'none', clipboard: true, lastCheck: 0, choiceType: 'video', choiceQuality: 'best', mp3Quality: '320', cols: 'auto', cardSize: 'm', textSize: 'm' };
 const MAX_PARALLEL = 2;
 
 const App = {
@@ -34,17 +34,32 @@ function applyLang() {
   $$('[data-t]').forEach((el) => { el.textContent = T(el.dataset.t); });
   $$('[data-t-ph]').forEach((el) => { el.placeholder = T(el.dataset.tPh); });
   $$('[data-t-title]').forEach((el) => { el.title = T(el.dataset.tTitle); el.setAttribute('aria-label', T(el.dataset.tTitle)); });
-  $('#langBtn').textContent = lang === 'he' ? 'EN' : 'עב';
-  $$('#sLang button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
-  if (App.summary) renderCard();
-  App.jobs.forEach(renderJob);
+  $$('[data-t-label]').forEach((el) => { el.setAttribute('aria-label', T(el.dataset.tLabel)); });
+  const other = lang === 'he' ? 'en' : 'he';
+  $('#langBtn').textContent = other === 'en' ? 'EN' : 'עב';
+  $('#langBtn').lang = other;
+  $('#langBtn').setAttribute('aria-label', other === 'en' ? 'English' : 'עברית');
+  mark('#sLang button', (b) => b.dataset.lang === lang);
+  if (App.summary && !$('#card').hidden) renderCard();
+  App.jobs.forEach((j) => { j.drawn = ''; renderJob(j); });
 }
 
 function applyTheme() {
   let t = App.settings.theme;
   if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   document.documentElement.dataset.theme = t;
-  $$('#sTheme button').forEach((b) => b.classList.toggle('on', b.dataset.theme === App.settings.theme));
+  mark('#sTheme button', (b) => b.dataset.theme === App.settings.theme);
+}
+
+// Cards in a row, card size, text size (the "View" panel above the downloads).
+function applyView() {
+  const s = App.settings;
+  $('#list').dataset.cols = s.cols;
+  $('#list').dataset.size = s.cardSize;
+  document.documentElement.dataset.text = s.textSize;
+  mark('#vCols button', (b) => b.dataset.v === s.cols);
+  mark('#vSize button', (b) => b.dataset.v === s.cardSize);
+  mark('#vText button', (b) => b.dataset.v === s.textSize);
 }
 
 /* ---------- settings ---------- */
@@ -73,6 +88,13 @@ function saveSettings() {
 }
 
 /* ---------- small UI helpers ---------- */
+// Show which choice in a group is on: to the eye (class) and to a screen reader (aria-pressed).
+function mark(selector, isOn) {
+  $$(selector).forEach((b) => { const on = !!isOn(b); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+}
+// Say something to a screen reader without showing it.
+function announce(text) { $('#live').textContent = ''; setTimeout(() => { $('#live').textContent = text; }, 50); }
+
 let toastTimer;
 function toast(text, ms = 2600) {
   const el = $('#toast');
@@ -82,10 +104,15 @@ function toast(text, ms = 2600) {
   toastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
-function showMsg(text) {
+function showMsg(text, detail) {
   const m = $('#msg');
-  m.textContent = text || '';
   m.hidden = !text;
+  m.textContent = text || '';
+  if (text && detail) {
+    const d = document.createElement('small');
+    d.textContent = detail;
+    m.appendChild(d);
+  }
 }
 
 function fmtBytes(n) {
@@ -137,13 +164,15 @@ async function analyze(url) {
   $('#loading').hidden = true;
   if (res.cancelled) return;
   if (res.error) {
-    showMsg(errText(res.error) + (res.error.raw ? '  (' + res.error.raw.slice(0, 160) + ')' : ''));
+    showMsg(errText(res.error), (res.error.raw || '').slice(0, 160));
     return;
   }
   App.summary = res.summary;
   App.summary.playlistToo = Grab.hasPlaylistToo(url);
   pickDefaultChoice();
   renderCard();
+  announce(T('found', App.summary.title || url));
+  $('#card').scrollIntoView({ block: 'nearest' });
 }
 
 async function ensureGdl() {
@@ -186,15 +215,15 @@ function renderCard() {
   $('#meta').hidden = !meta.length;
 
   $('#plAsk').hidden = !(s.playlistToo || (s.kind === 'playlist' && App.wholePlaylist));
-  $$('#plAsk [data-pl]').forEach((b) => b.classList.toggle('on', (b.dataset.pl === '1') === App.wholePlaylist));
+  mark('#plAsk [data-pl]', (b) => (b.dataset.pl === '1') === App.wholePlaylist);
 
   const images = s.engine === 'gdl' || s.kind === 'image';
   $$('#typeSeg button').forEach((b) => {
     const t = b.dataset.type;
     b.hidden = images ? t !== 'images' : t === 'images';
     b.disabled = t === 'video' && !s.hasVideo;
-    b.classList.toggle('on', t === App.choice.type);
   });
+  mark('#typeSeg button', (b) => b.dataset.type === App.choice.type);
 
   renderPills();
   $('#destPath').textContent = App.settings.folder;
@@ -205,26 +234,30 @@ function renderCard() {
 function renderPills() {
   const s = App.summary, c = App.choice, box = $('#pills');
   box.innerHTML = '';
-  const add = (value, label, size) => {
+  const add = (value, label, size, detail) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'pill' + (String(c.quality) === String(value) ? ' on' : '');
+    const on = String(c.quality) === String(value);
+    b.className = 'pill' + (on ? ' on' : '');
+    b.setAttribute('aria-pressed', String(on));
     b.innerHTML = `<b></b><small></small>`;
     b.querySelector('b').textContent = label;
-    b.querySelector('small').textContent = size ? '~' + fmtBytes(size) : ' ';
+    b.querySelector('small').textContent = [detail, size ? '~' + fmtBytes(size) : ''].filter(Boolean).join(' · ') || '\u00a0';
     b.onclick = () => {
       c.quality = String(value);
       if (c.type === 'video') App.settings.choiceQuality = c.quality;
       if (c.type === 'mp3') App.settings.mp3Quality = c.quality;
       saveSettings();
       renderPills();
+      const now = box.querySelector('.on'); // the buttons were redrawn: keep the keyboard where it was
+      if (now) now.focus();
     };
     box.appendChild(b);
   };
   if (c.type === 'video') {
     const max = s.maxHeight || 0;
     const bestSize = max ? s.sizes[[4320, 2160, 1440, 1080, 720, 480, 360, 240].find((h) => h <= max)] : 0;
-    add('best', T('best') + (max ? ' · ' + qLabel(max) : ''), bestSize);
+    add('best', T('best'), bestSize, max ? qLabel(max) : '');
     const steps = [2160, 1440, 1080, 720, 480, 360];
     const avail = s.kind === 'playlist' ? [1080, 720, 480] : steps.filter((h) => max ? h < max && s.heights.some((x) => x <= h && x > h * 0.6) : false);
     avail.forEach((h) => add(h, qLabel(h), s.sizes[h]));
@@ -240,11 +273,13 @@ let jobSeq = 0;
 async function startDownload() {
   const s = App.summary;
   if (!s) return;
+  // Taken now, before any waiting: changing the format right after the click is for the next one.
+  const choice = { ...App.choice }, whole = App.wholePlaylist;
   if (!(await Sys.exists(App.settings.folder))) { toast(T('folderMissing')); openSheet(); return; }
   const job = {
     id: ++jobSeq,
-    summary: { ...s, kind: s.kind === 'media' && App.wholePlaylist && s.playlistToo ? 'playlist' : s.kind },
-    choice: { ...App.choice },
+    summary: { ...s, kind: s.kind === 'media' && whole && s.playlistToo ? 'playlist' : s.kind },
+    choice,
     status: 'queued', frac: 0, files: [], text: '', error: null, handle: null, retried: false,
   };
   App.jobs.unshift(job);
@@ -305,15 +340,17 @@ function jobEl(job) {
   li = document.createElement('li');
   li.id = 'job-' + job.id;
   li.className = 'job';
-  li.innerHTML = `
+  li.innerHTML = `<div class="job__in">
     <img class="job__thumb" alt="">
-    <div class="job__title"></div>
-    <div class="job__status"><span class="t"></span><span class="n"></span></div>
+    <div class="job__text">
+      <div class="job__title" dir="auto"></div>
+      <div class="job__status"><span class="t"></span><span class="n"></span></div>
+    </div>
     <div class="job__actions"></div>
-    <div class="job__bar"><i></i></div>`;
+    <div class="job__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>`;
   const img = li.querySelector('img');
-  img.onerror = () => { img.style.visibility = 'hidden'; };
-  if (job.summary.thumb) img.src = job.summary.thumb; else img.style.visibility = 'hidden';
+  img.onerror = () => { img.classList.add('none'); };
+  if (job.summary.thumb) img.src = job.summary.thumb; else img.classList.add('none');
   li.querySelector('.job__title').onclick = () => { if (job.status === 'done' && job.files[0]) Sys.openPath(job.files[job.files.length - 1]); };
   $('#jobs').prepend(li);
   return li;
@@ -333,37 +370,49 @@ function renderJob(job) {
   li.querySelector('.job__title').title = job.summary.title || '';
   const t = li.querySelector('.t'), n = li.querySelector('.n');
   const bar = li.querySelector('.job__bar i');
-  let text = '', num = '';
+  let text = '', num = [];
   const p = job.lastP || {};
   bar.classList.remove('indet');
   if (job.status === 'queued') text = T('queued');
   else if (job.status === 'running') {
     if (!job.stage || job.stage === 'start') { text = T('starting'); bar.classList.add('indet'); }
     else if (job.stage === 'download') {
-      if (p.images) { text = T('stage_download'); num = p.items ? `${p.item}/${p.items}` : String(p.item); if (!p.items) bar.classList.add('indet'); }
+      if (p.images) { text = T('stage_download'); num = [p.items ? `${p.item}/${p.items}` : String(p.item)]; if (!p.items) bar.classList.add('indet'); }
       else {
         text = T('stage_download') + (p.part ? ' ' + T('part', p.part) : '');
         const bits = [Math.floor(job.frac * 100) + '%'];
         if (p.speed) bits.push(fmtBytes(p.speed) + '/s');
         if (p.eta) bits.push(fmtTime(p.eta) + ' ' + T('left'));
-        num = bits.join(' · ');
+        num = bits;
       }
       if (p.items > 1 && !p.images) text = T('itemOf', p.item, p.items) + ' · ' + text;
     } else { text = T('stage_' + job.stage); bar.classList.add('indet'); }
-  } else if (job.status === 'done') { text = T('done') + ' · ' + choiceLabel(job.choice); num = T('doneFiles', job.files.length || 1); }
+  } else if (job.status === 'done') { text = T('done') + ' · ' + choiceLabel(job.choice); num = [T('doneFiles', job.files.length || 1)]; }
   else if (job.status === 'cancelled') text = T('cancelled');
   else if (job.status === 'failed') text = errText(job.error);
   t.textContent = text;
   t.title = job.error && job.error.raw ? job.error.raw : '';
-  n.textContent = num;
+  // Each number is its own piece, so Hebrew and Latin parts never swap places.
+  n.replaceChildren(...num.map((x) => { const b = document.createElement('bdi'); b.textContent = x; return b; }));
+  const meter = li.querySelector('.job__bar');
+  meter.setAttribute('aria-label', T('progressOf', job.summary.title || ''));
+  if (bar.classList.contains('indet')) meter.removeAttribute('aria-valuenow');
+  else meter.setAttribute('aria-valuenow', job.status === 'done' ? 100 : Math.round(job.frac * 100));
   bar.style.width = (job.status === 'done' ? 100 : Math.round(job.frac * 1000) / 10) + '%';
 
+  // Redraw the buttons only when the state changes. Progress arrives several times a second:
+  // redrawing each time dropped clicks and threw the keyboard focus off the button.
+  const before = job.drawn;
+  if (before === job.status) return;
+  job.drawn = job.status;
+  if (before && ['done', 'failed', 'cancelled'].includes(job.status)) announce(text + ': ' + (job.summary.title || ''));
   const act = li.querySelector('.job__actions');
+  const hadFocus = act.contains(document.activeElement);
   act.innerHTML = '';
   const btn = (icon, title, fn) => {
     const b = document.createElement('button');
-    b.className = 'icon'; b.type = 'button'; b.title = title; b.setAttribute('aria-label', title);
-    b.innerHTML = `<svg><use href="#${icon}"/></svg>`;
+    b.className = 'icon'; b.type = 'button'; b.title = title; b.setAttribute('aria-label', title + ': ' + (job.summary.title || ''));
+    b.innerHTML = `<svg aria-hidden="true"><use href="#${icon}"/></svg>`;
     b.onclick = fn;
     act.appendChild(b);
   };
@@ -380,6 +429,7 @@ function renderJob(job) {
     btn('i-retry', T('retry'), () => { job.status = 'queued'; job.retried = true; renderJob(job); pump(); });
     btn('i-x', T('remove'), () => removeJob(job));
   }
+  if (hadFocus && act.firstChild) act.firstChild.focus();
   $('#empty').hidden = App.jobs.length > 0;
   $('#clearDone').hidden = !App.jobs.some((j) => ['done', 'cancelled', 'failed'].includes(j.status));
 }
@@ -408,6 +458,7 @@ async function setupEngines() {
   try {
     await Engines.installMissing((r) => {
       $('#setupBar').style.width = Math.round(r.overall * 100) + '%';
+      $('#setupMeter').setAttribute('aria-valuenow', Math.round(r.overall * 100));
       $('#setupStep').textContent = T('setupStep', r.step, r.total, r.label) + ' · ' + Math.round(r.frac * 100) + '%';
     });
     if (!Engines.state.ready) throw new Error('engine check failed');
@@ -471,14 +522,27 @@ function openSheet() {
   $('#sBrowser').value = App.settings.browser || 'none';
   $$('#sBrowser option').forEach((o) => { if (o.value === 'safari') o.hidden = !Sys.isMac(); });
   renderEngines();
+  App.sheetFrom = document.activeElement;
   $('#scrim').hidden = false;
   $('#sheet').classList.add('open');
-  $('#sheet').setAttribute('aria-hidden', 'false');
+  $('#sheet').inert = false;
+  $('#top').inert = $('#main').inert = true; // Tab stays inside the open panel
+  $('#sheetClose').focus();
 }
 function closeSheet() {
+  if (!$('#sheet').classList.contains('open')) return;
   $('#scrim').hidden = true;
   $('#sheet').classList.remove('open');
-  $('#sheet').setAttribute('aria-hidden', 'true');
+  $('#sheet').inert = true;
+  $('#top').inert = $('#main').inert = false;
+  const from = App.sheetFrom;
+  (from && from !== document.body && from.isConnected ? from : $('#settingsBtn')).focus();
+}
+function closeCredits() {
+  if ($('#credits').hidden) return;
+  $('#credits').hidden = true;
+  $('#sheet').inert = false;
+  $('#creditsBtn').focus();
 }
 
 async function chooseFolder() {
@@ -545,6 +609,15 @@ function wire() {
   $('#goBtn').onclick = () => { startDownload(); toast(T('starting'), 1400); };
   $('#clearDone').onclick = () => App.jobs.filter((j) => ['done', 'cancelled', 'failed'].includes(j.status)).forEach(removeJob);
 
+  $('#viewBtn').onclick = () => {
+    const open = $('#view').hidden;
+    $('#view').hidden = !open;
+    $('#viewBtn').setAttribute('aria-expanded', String(open));
+  };
+  [['#vCols', 'cols'], ['#vSize', 'cardSize'], ['#vText', 'textSize']].forEach(([sel, key]) => {
+    $(sel).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; App.settings[key] = b.dataset.v; saveSettings(); applyView(); };
+  });
+
   $('#langBtn').onclick = () => { App.settings.lang = App.settings.lang === 'he' ? 'en' : 'he'; saveSettings(); applyLang(); };
   $('#settingsBtn').onclick = openSheet;
   $('#sheetClose').onclick = closeSheet;
@@ -572,14 +645,16 @@ function wire() {
   $('#creditsBtn').onclick = async () => {
     try { $('#creditsText').textContent = await (await fetch('CREDITS.txt')).text(); } catch (e) { $('#creditsText').textContent = 'CREDITS.txt'; }
     $('#credits').hidden = false;
+    $('#sheet').inert = true;
+    $('#creditsClose').focus();
   };
-  $('#creditsClose').onclick = () => { $('#credits').hidden = true; };
-  $('#credits').onclick = (e) => { if (e.target.id === 'credits') $('#credits').hidden = true; };
+  $('#creditsClose').onclick = closeCredits;
+  $('#credits').onclick = (e) => { if (e.target.id === 'credits') closeCredits(); };
   $('#setupRetry').onclick = async () => { if (await setupEngines()) afterReady(); };
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeSheet(); $('#credits').hidden = true; }
-    if ((e.ctrlKey || e.metaKey) && e.key === ',') { e.preventDefault(); openSheet(); }
+    if (e.key === 'Escape') { if (!$('#credits').hidden) closeCredits(); else closeSheet(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === ',') { e.preventDefault(); if (!$('#sheet').classList.contains('open')) openSheet(); }
   });
   // Paste anywhere in the window (not in a field) reads the link.
   document.addEventListener('paste', (e) => {
@@ -617,6 +692,7 @@ async function main() {
   Neutralino.events.on('windowFocus', () => checkClipboard());
   await loadSettings();
   applyTheme();
+  applyView();
   applyLang();
   wire();
   try { $('#appVer').textContent = (await Neutralino.app.getConfig()).version || ''; } catch (e) { /* ignore */ }

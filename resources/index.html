@@ -23,100 +23,135 @@
   </symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2l2 2h8.8A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5v-10Z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.3-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5Z"/></symbol>
   <symbol id="i-retry" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></symbol>
 </svg>
 
-<header class="top">
-  <div class="brand"><svg class="brand__mark"><use href="#i-logo"/></svg><span class="brand__name">Grabbit</span></div>
+<header class="top" id="top">
+  <div class="brand"><svg class="brand__mark" aria-hidden="true"><use href="#i-logo"/></svg><span class="brand__name">Grabbit</span></div>
   <div class="top__actions">
     <button class="ghost" id="langBtn" type="button">EN</button>
-    <button class="icon" id="settingsBtn" type="button" data-t-title="settings"><svg><use href="#i-gear"/></svg></button>
+    <button class="icon" id="settingsBtn" type="button" data-t-title="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
   </div>
 </header>
 
-<main class="main">
+<main class="main" id="main">
+<div class="wrap"><div class="wrap__in">
   <section class="intake">
     <h1 class="tagline" data-t="tagline"></h1>
     <form class="bar" id="bar" autocomplete="off">
-      <input class="bar__input" id="url" type="text" spellcheck="false" dir="ltr" data-t-ph="placeholder">
-      <button class="bar__clear icon" id="clearBtn" type="button" hidden data-t-title="clear"><svg><use href="#i-x"/></svg></button>
-      <button class="btn btn--ghost" id="pasteBtn" type="button" data-t="paste"></button>
-      <button class="btn btn--ink" id="checkBtn" type="submit" data-t="grab"></button>
+      <div class="bar__field">
+        <input class="bar__input" id="url" type="text" inputmode="url" spellcheck="false" dir="ltr" data-t-ph="placeholder" data-t-label="linkField" aria-describedby="msg">
+        <button class="bar__clear icon" id="clearBtn" type="button" hidden data-t-title="clear"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="bar__btns">
+        <button class="btn btn--ghost" id="pasteBtn" type="button" data-t="paste"></button>
+        <button class="btn btn--ink" id="checkBtn" type="submit" data-t="grab"></button>
+      </div>
     </form>
-    <ul class="sites" aria-label="sites">
+    <ul class="sites" data-t-label="sitesLabel">
       <li>YouTube</li><li>Instagram</li><li>TikTok</li><li>Facebook</li><li>Pinterest</li><li>X</li><li>Vimeo</li><li>SoundCloud</li><li>Reddit</li><li>Behance</li><li class="sites__more" data-t="sitesMore"></li>
     </ul>
-    <p class="msg" id="msg" hidden></p>
+    <p class="msg" id="msg" role="alert" hidden></p>
   </section>
 
-  <div class="grid">
-    <section class="card" id="card" hidden>
+    <section class="card" id="card" aria-labelledby="title" hidden>
       <div class="card__media" id="media">
         <img id="thumb" alt="">
-        <svg class="card__ph"><use href="#i-logo"/></svg>
+        <svg class="card__ph" aria-hidden="true"><use href="#i-logo"/></svg>
         <span class="badge badge--time" id="dur" hidden></span>
         <span class="badge badge--site" id="site"></span>
       </div>
       <div class="card__body">
-        <h2 class="card__title" id="title"></h2>
+        <h2 class="card__title" id="title" dir="auto"></h2>
         <p class="card__meta" id="meta"></p>
 
         <div class="ask" id="plAsk" hidden>
           <span data-t="playlistAsk"></span>
-          <div class="seg seg--small">
+          <div class="seg seg--small" role="group" data-t-label="playlistAsk">
             <button type="button" data-pl="0" class="on" data-t="justThis"></button>
             <button type="button" data-pl="1" data-t="wholePlaylist"></button>
           </div>
         </div>
 
-        <div class="seg" id="typeSeg">
+        <div class="seg" id="typeSeg" role="group" data-t-label="format">
           <button type="button" data-type="video" data-t="video"></button>
           <button type="button" data-type="mp3" data-t="audio"></button>
           <button type="button" data-type="wav" data-t="wav"></button>
           <button type="button" data-type="images" data-t="images" hidden></button>
         </div>
 
-        <div class="pills" id="pills"></div>
+        <div class="pills" id="pills" role="group" data-t-label="quality"></div>
 
         <div class="dest">
-          <svg><use href="#i-folder"/></svg>
+          <svg aria-hidden="true"><use href="#i-folder"/></svg>
           <span class="dest__label" data-t="saveTo"></span>
           <bdi class="dest__path" id="destPath"></bdi>
           <button class="link" id="destChange" type="button" data-t="change"></button>
         </div>
 
-        <button class="btn btn--go" id="goBtn" type="button"><svg><use href="#i-down"/></svg><span id="goLabel" data-t="download"></span></button>
+        <button class="btn btn--go" id="goBtn" type="button"><svg aria-hidden="true"><use href="#i-down"/></svg><span id="goLabel" data-t="download"></span></button>
       </div>
     </section>
 
-    <section class="card card--loading" id="loading" hidden>
+    <section class="card card--loading" id="loading" role="status" hidden>
       <div class="card__media"><div class="shimmer"></div></div>
       <div class="card__body"><p class="loading__text" data-t="reading"></p><div class="loading__bar"><i></i></div></div>
     </section>
 
-    <section class="list" id="list">
+    <section class="list" id="list" aria-labelledby="listTitle">
       <header class="list__head">
-        <h3 data-t="downloads"></h3>
+        <h2 id="listTitle" data-t="downloads"></h2>
         <button class="link" id="clearDone" type="button" data-t="clearDone" hidden></button>
+        <button class="btn btn--ghost btn--sm" id="viewBtn" type="button" aria-expanded="false" aria-controls="view"><svg aria-hidden="true"><use href="#i-grid"/></svg><span data-t="view"></span></button>
       </header>
+      <div class="view" id="view" hidden>
+        <div class="view__group" role="group" aria-labelledby="vColsL">
+          <span class="view__label" id="vColsL" data-t="vCols"></span>
+          <div class="seg seg--small" id="vCols">
+            <button type="button" data-v="auto" data-t="vAuto"></button>
+            <button type="button" data-v="1">1</button>
+            <button type="button" data-v="2">2</button>
+            <button type="button" data-v="3">3</button>
+            <button type="button" data-v="4">4</button>
+            <button type="button" data-v="5">5</button>
+          </div>
+        </div>
+        <div class="view__group" role="group" aria-labelledby="vSizeL">
+          <span class="view__label" id="vSizeL" data-t="vSize"></span>
+          <div class="seg seg--small" id="vSize">
+            <button type="button" data-v="s" data-t="vSmall"></button>
+            <button type="button" data-v="m" data-t="vMedium"></button>
+            <button type="button" data-v="l" data-t="vLarge"></button>
+          </div>
+        </div>
+        <div class="view__group" role="group" aria-labelledby="vTextL">
+          <span class="view__label" id="vTextL" data-t="vText"></span>
+          <div class="seg seg--small" id="vText">
+            <button type="button" data-v="m" data-t="vNormal"></button>
+            <button type="button" data-v="l" data-t="vLarge"></button>
+            <button type="button" data-v="xl" data-t="vXLarge"></button>
+          </div>
+        </div>
+      </div>
       <ul class="jobs" id="jobs"></ul>
       <p class="list__empty" id="empty" data-t="empty"></p>
     </section>
-  </div>
+</div></div>
 </main>
 
 <div class="scrim" id="scrim" hidden></div>
-<aside class="sheet" id="sheet" aria-hidden="true">
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" inert>
   <header class="sheet__head">
-    <h3 data-t="settings"></h3>
-    <button class="icon" id="sheetClose" type="button" data-t-title="close"><svg><use href="#i-x"/></svg></button>
+    <h2 id="sheetTitle" data-t="settings"></h2>
+    <button class="icon" id="sheetClose" type="button" data-t-title="close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="sheet__body">
     <div class="field">
-      <label data-t="sFolder"></label>
+      <span class="field__label" data-t="sFolder"></span>
       <div class="field__row">
         <bdi class="path" id="sFolderPath"></bdi>
         <button class="btn btn--ghost btn--sm" id="sFolderChange" type="button" data-t="change"></button>
@@ -126,14 +161,14 @@
     </div>
 
     <div class="field field--switch">
-      <label for="sCompat" data-t="sCompat"></label>
-      <input type="checkbox" class="switch" id="sCompat">
-      <p class="hint" data-t="sCompatHint"></p>
+      <label class="field__label" for="sCompat" data-t="sCompat"></label>
+      <input type="checkbox" class="switch" id="sCompat" aria-describedby="sCompatH">
+      <p class="hint" id="sCompatH" data-t="sCompatHint"></p>
     </div>
 
     <div class="field">
-      <label for="sBrowser" data-t="sBrowser"></label>
-      <select id="sBrowser">
+      <label class="field__label" for="sBrowser" data-t="sBrowser"></label>
+      <select id="sBrowser" aria-describedby="sBrowserH">
         <option value="none" data-t="sNone"></option>
         <option value="chrome">Chrome</option>
         <option value="firefox">Firefox</option>
@@ -143,39 +178,38 @@
         <option value="opera">Opera</option>
         <option value="vivaldi">Vivaldi</option>
       </select>
-      <p class="hint" data-t="sBrowserHint"></p>
+      <p class="hint" id="sBrowserH" data-t="sBrowserHint"></p>
     </div>
 
     <div class="field field--switch">
-      <label for="sClip" data-t="sClipboard"></label>
-      <input type="checkbox" class="switch" id="sClip">
-      <p class="hint" data-t="sClipboardHint"></p>
+      <label class="field__label" for="sClip" data-t="sClipboard"></label>
+      <input type="checkbox" class="switch" id="sClip" aria-describedby="sClipH">
+      <p class="hint" id="sClipH" data-t="sClipboardHint"></p>
     </div>
 
-    <div class="field field--two">
-      <div>
-        <label data-t="sLang"></label>
-        <div class="seg seg--small" id="sLang">
-          <button type="button" data-lang="he">עברית</button>
-          <button type="button" data-lang="en">English</button>
-        </div>
+    <div class="field" role="group" aria-labelledby="sLangL">
+      <span class="field__label" id="sLangL" data-t="sLang"></span>
+      <div class="seg seg--small" id="sLang">
+        <button type="button" data-lang="he" lang="he">עברית</button>
+        <button type="button" data-lang="en" lang="en">English</button>
       </div>
-      <div>
-        <label data-t="sTheme"></label>
-        <div class="seg seg--small" id="sTheme">
-          <button type="button" data-theme="auto" data-t="themeAuto"></button>
-          <button type="button" data-theme="dark" data-t="themeDark"></button>
-          <button type="button" data-theme="light" data-t="themeLight"></button>
-        </div>
+    </div>
+
+    <div class="field" role="group" aria-labelledby="sThemeL">
+      <span class="field__label" id="sThemeL" data-t="sTheme"></span>
+      <div class="seg seg--small" id="sTheme">
+        <button type="button" data-theme="auto" data-t="themeAuto"></button>
+        <button type="button" data-theme="dark" data-t="themeDark"></button>
+        <button type="button" data-theme="light" data-t="themeLight"></button>
       </div>
     </div>
 
     <div class="field">
-      <label data-t="sEngines"></label>
+      <span class="field__label" data-t="sEngines"></span>
       <ul class="engines" id="engines"></ul>
       <div class="field__row">
         <button class="btn btn--ghost btn--sm" id="sUpdate" type="button" data-t="sUpdate"></button>
-        <span class="hint" id="sUpdateMsg"></span>
+        <span class="hint" id="sUpdateMsg" role="status"></span>
       </div>
       <p class="hint" data-t="sEnginesHint"></p>
     </div>
@@ -185,25 +219,26 @@
   </div>
 </aside>
 
-<div class="modal" id="credits" hidden>
+<div class="modal" id="credits" role="dialog" aria-modal="true" aria-labelledby="creditsTitle" hidden>
   <div class="modal__box">
-    <header class="sheet__head"><h3 data-t="sCredits"></h3><button class="icon" id="creditsClose" type="button"><svg><use href="#i-x"/></svg></button></header>
-    <pre id="creditsText" dir="ltr"></pre>
+    <header class="sheet__head"><h2 id="creditsTitle" data-t="sCredits"></h2><button class="icon" id="creditsClose" type="button" data-t-title="close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+    <pre id="creditsText" dir="ltr" lang="en" tabindex="0"></pre>
   </div>
 </div>
 
 <div class="setup" id="setup" hidden>
   <div class="setup__box">
-    <svg class="setup__mark"><use href="#i-logo"/></svg>
+    <svg class="setup__mark" aria-hidden="true"><use href="#i-logo"/></svg>
     <h2 id="setupTitle" data-t="setupTitle"></h2>
     <p id="setupText" data-t="setupText"></p>
-    <div class="meter"><i id="setupBar"></i></div>
+    <div class="meter" id="setupMeter" role="progressbar" aria-labelledby="setupTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="setupBar"></i></div>
     <p class="setup__step" id="setupStep" dir="ltr"></p>
     <button class="btn btn--ink" id="setupRetry" type="button" hidden data-t="setupRetry"></button>
   </div>
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="sr" id="live" role="status"></div>
 
 <script src="js/neutralino.js"></script>
 <script src="js/i18n.js"></script>

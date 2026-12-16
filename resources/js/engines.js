@@ -127,9 +127,16 @@ const Engines = (() => {
       const target = Sys.join(dir, 'yt-dlp.new');
       const u = await unzip(tmp, target);
       if (u.code !== 0) throw new Error(`unpack ${item.label}: ${lastLine(u.err)}`);
-      await Sys.rmrf(Sys.join(dir, 'yt-dlp'));
-      await Neutralino.filesystem.move(target, Sys.join(dir, 'yt-dlp'));
-      await finishUnix(Sys.join(dir, 'yt-dlp'));
+      // Set the old one aside instead of deleting it: while something is downloading with it
+      // (the MCP connection, say) Windows refuses the move, and the working engine stays whole.
+      const cur = Sys.join(dir, 'yt-dlp'), old = Sys.join(dir, 'yt-dlp.old');
+      await Sys.rmrf(old);
+      const had = await Sys.exists(cur);
+      if (had) await Neutralino.filesystem.move(cur, old);
+      try { await Neutralino.filesystem.move(target, cur); }
+      catch (e) { if (had) await Neutralino.filesystem.move(old, cur); throw e; }
+      await finishUnix(cur);
+      await Sys.rmrf(old);
     } else if (item.kind === 'gz') {
       const out = p[key];
       const g = await gunzip(tmp, out);
