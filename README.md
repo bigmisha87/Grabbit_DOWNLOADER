@@ -9,9 +9,10 @@
 *A portable Mac and Windows app that downloads video, audio and images from YouTube, Instagram, TikTok, Facebook, Pinterest and 1,800+ more sites. It is a friendly interface over yt-dlp, gallery-dl and FFmpeg. Hebrew and English UI.*
 
 ## הורדה
-את האפליקציות המוכנות מורידים מהעמוד [Releases](../../releases):
-- `Grabbit-Windows.zip`: פותחים ומפעילים את `Grabbit.exe`.
-- `Grabbit-Mac.zip`: פותחים ומפעילים את `Grabbit.app`. עובד על M1 ומעלה ועל Intel.
+- **Windows 10 / 11**: [Grabbit-Windows.zip](https://github.com/bigmisha87/Grabbit_DOWNLOADER/raw/main/download/Grabbit-Windows.zip) (1.4MB). פותחים ומפעילים את `Grabbit.exe`.
+- **Mac**: [Grabbit-Mac.zip](https://github.com/bigmisha87/Grabbit_DOWNLOADER/raw/main/download/Grabbit-Mac.zip) (2.5MB). פותחים ומפעילים את `Grabbit.app`. עובד על M1 ומעלה ועל Intel, macOS 10.15 ומעלה.
+
+גרסה 1.0.0, ראשונה, שעדיין נבדקת על Windows ועל Mac.
 
 ההוראות לפתיחה הראשונה נמצאות בקובץ README.txt שבתוך כל ZIP. בפתיחה הראשונה Grabbit מוריד את המנועים שלו, בערך 100MB, פעם אחת.
 

@@ -20,9 +20,15 @@ Read this first, then `README.md` and `CREDITS.txt`.
 - **Version 1.0.0** was built in a temporary cloud Linux machine.
 - **The code lives in GitHub:** `bigmisha87/Grabbit_DOWNLOADER`, public, branch `main`.
   - Build output is not in git (`bin/`, `dist/`, `release/` are in `.gitignore`).
-  - The ready apps, `Grabbit-Windows.zip` and `Grabbit-Mac.zip`, are not published yet. Misha has them from the cloud session.
-  - Plan: once testing on real machines passes, publish them as GitHub Release `v1.0.0`. The README already links to the Releases page.
-  - Release asset URLs will look like `https://github.com/bigmisha87/Grabbit_DOWNLOADER/releases/latest/download/Grabbit-Windows.zip`.
+  - The ready apps are committed in `download/`: `Grabbit-Windows.zip` (1.4MB) and `Grabbit-Mac.zip` (2.5MB), built from this exact code.
+    - The README links to them directly: `https://github.com/bigmisha87/Grabbit_DOWNLOADER/raw/main/download/Grabbit-Windows.zip`, and the same for `Grabbit-Mac.zip`.
+    - After any rebuild, copy `release/Grabbit-Windows.zip` and `release/Grabbit-Mac.zip` over the files in `download/`.
+  - **No GitHub Release yet.** The cloud session was not allowed to create one.
+    - The notes are ready in `packaging/release-notes-1.0.0.md`.
+    - Create `v1.0.0` once Windows and Mac testing passes. Either:
+      - from this computer: `gh release create v1.0.0 download/*.zip -F packaging/release-notes-1.0.0.md`; or
+      - by Misha on github.com: Releases → Draft a new release.
+    - Release asset URLs then look like `https://github.com/bigmisha87/Grabbit_DOWNLOADER/releases/latest/download/Grabbit-Windows.zip`.
 - **No LICENSE file yet.** That is Misha's call. The engines are downloaded at runtime and are not bundled, so their GPL terms do not decide it. Neutralinojs is MIT.
 - **Tested** on the Linux build:
   - First run installs the engines automatically.
@@ -39,7 +45,7 @@ Read this first, then `README.md` and `CREDITS.txt`.
   - Real macOS.
   - Real sites. The cloud machine could not reach YouTube, Instagram and the rest.
 
-**Your first job:** test on this computer with real links, then fix what breaks:
+**Your first job:** test on this computer with real links, then fix what breaks. Use the app in `download/` for the matching system:
 - YouTube MP4 at 1080p, then MP3 of the same video.
 - An Instagram reel, and an Instagram post with several images.
 - TikTok, Facebook and Pinterest.
@@ -197,7 +203,7 @@ resources/
 
 **On hold**
 - Misha wants to keep Grabbit separate from the website repo, and asked to wait before changing anything there.
-- Grabbit now has its own repo. One natural next step: the site keeps only the landing page, and its download buttons point to this repo's Release assets instead of `media/files/*.zip`. Do it only when Misha says so.
+- Grabbit now has its own repo. One natural next step: the site keeps only the landing page, and its download buttons point to this repo (the `download/` files, or Release assets once a release exists) instead of `media/files/*.zip`. Do it only when Misha says so.
 - Options discussed:
   - A separate repo for Grabbit, with downloads via GitHub Releases. Public downloads need a public repo.
   - Code in a private repo, with only the page and zips on the site.
