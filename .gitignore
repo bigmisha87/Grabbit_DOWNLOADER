@@ -1,0 +1,9 @@
+# build output (made by build.sh)
+bin/
+dist/
+release/
+resources/CREDITS.txt
+.tmp/
+node_modules/
+.DS_Store
+Thumbs.db

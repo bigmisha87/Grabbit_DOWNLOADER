@@ -1,0 +1,79 @@
+GRABBIT - CREDITS AND LICENSES
+by Misha Graphics (misha.co.il)
+==============================================================================
+
+Grabbit is a small window around open-source projects that other people built
+and keep alive. Everything that does the real work comes from them. Thank you.
+
+Grabbit's own code (the window, the design, the logic that ties it together)
+was written for Grabbit. The engines below are NOT part of the Grabbit
+download: the first time Grabbit opens, it fetches each one's official build
+straight from the project's own GitHub releases page, and keeps yt-dlp up to
+date the same way.
+
+
+THE APP FRAME
+------------------------------------------------------------------------------
+Neutralinojs 6.11.0 - the lightweight window and system bridge (about 3MB,
+uses the web view already built into Windows and macOS).
+  https://github.com/neutralinojs/neutralinojs
+  License: MIT. Copyright (c) 2021 Neutralinojs and contributors.
+
+
+THE ENGINES (downloaded on first run)
+------------------------------------------------------------------------------
+yt-dlp - downloads video and audio from YouTube, Instagram, TikTok, Facebook,
+Vimeo, X, Reddit, SoundCloud, Twitch and 1,800+ more sites.
+  https://github.com/yt-dlp/yt-dlp
+  License: Unlicense (public domain). The standalone builds bundle GPLv3+
+  components, so those builds are distributed under GPLv3+.
+  Source: https://github.com/yt-dlp/yt-dlp
+
+yt-dlp-ejs - YouTube player solving scripts, included in the yt-dlp builds.
+  https://github.com/yt-dlp/ejs
+  License: Unlicense; bundles MIT (astring) and ISC (meriyah) components.
+
+gallery-dl - downloads image posts and galleries (Pinterest, Instagram photos,
+X, Behance, ArtStation, DeviantArt, Flickr, Tumblr, Imgur and more).
+Fetched only the first time you download a picture post.
+  https://github.com/mikf/gallery-dl  (also https://codeberg.org/mikf/gallery-dl)
+  Standalone builds: https://github.com/gdl-org/builds
+  License: GPLv2.
+
+FFmpeg 6.1.1 - joins video and sound, converts to MP3/WAV, packs MP4.
+  https://ffmpeg.org
+  Static builds by ffmpeg-static (Eugene Ware and contributors):
+  https://github.com/eugeneware/ffmpeg-static
+  License: FFmpeg is LGPL/GPL; these static builds include GPL components,
+  so they are distributed under the GPL (see the project for details).
+  Source: https://ffmpeg.org/download.html
+
+QuickJS-ng 0.18.0 - a tiny JavaScript engine yt-dlp uses to read YouTube.
+  https://github.com/quickjs-ng/quickjs
+  License: MIT. Copyright (c) Fabrice Bellard, Charlie Gordon, and the
+  QuickJS-ng contributors.
+
+
+DESIGN
+------------------------------------------------------------------------------
+IBM Plex Sans Hebrew and IBM Plex Mono - by IBM.
+  https://github.com/IBM/plex   License: SIL Open Font License 1.1
+Karantina - from Google Fonts.
+  https://fonts.google.com/specimen/Karantina   License: SIL Open Font License 1.1
+Icon and interface: Misha Graphics.
+
+
+IDEAS FROM
+------------------------------------------------------------------------------
+These open-source download apps showed what a good yt-dlp front end feels like:
+  Open Video Downloader  https://github.com/jely2002/youtube-dl-gui
+  ytDownloader           https://github.com/aandrew-me/ytDownloader
+  Parabolic              https://github.com/NickvisionApps/Parabolic
+  cobalt                 https://github.com/imputnet/cobalt
+No code was copied from them.
+
+
+USE RESPONSIBLY
+------------------------------------------------------------------------------
+Only download content you have the right to use: your own, freely licensed,
+or with the creator's permission. Respect each site's terms and copyright.
