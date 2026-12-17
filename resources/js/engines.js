@@ -11,7 +11,7 @@ const Engines = (() => {
 
   let root = '', dir = '', jobs = '';
   let platform = 'win'; // win | mac-arm64 | mac-x64 | linux
-  const state = { ytdlp: null, gdl: null, ready: false };
+  const state = { ytdlp: null, gdl: null, ready: false, js: [] };
 
   function plan() {
     const p = platform;
@@ -173,8 +173,33 @@ const Engines = (() => {
     return (r.stdOut || '').trim().split(/\s+/)[0] || null;
   }
 
+  /* YouTube makes yt-dlp solve a JavaScript puzzle first. Node.js or Deno, when this computer
+     already has one, solve it about three times faster than the bundled QuickJS (about 4 s
+     instead of 15 for a link). yt-dlp picks the fastest one it is given, and skips one that is
+     too old, so QuickJS stays as the fallback. Nothing is installed for this. */
+  async function findJs() {
+    const cmd = Sys.isWin()
+      ? 'where deno node'
+      // Apps opened from the Dock get a short PATH: also ask the login shell and the usual places.
+      : `{ /bin/zsh -lc 'command -v deno; command -v node' 2>/dev/null; PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.deno/bin:$HOME/.volta/bin"; command -v deno; command -v node; }`;
+    const found = [];
+    for (const line of ((await Sys.exec(cmd)).stdOut || '').split(/\r?\n/)) {
+      const p = line.trim();
+      const name = (p.split(/[\\/]/).pop() || '').replace(/\.exe$/i, '').toLowerCase();
+      if (!['deno', 'node'].includes(name) || found.some((f) => f.name === name)) continue;
+      if (Sys.isWin() && !/\.exe$/i.test(p)) continue;
+      if (!(await Sys.exists(p))) continue;
+      const v = await Sys.exec(`${Sys.q(p)} --version`);
+      const version = ((v.stdOut || '').match(/\d+\.\d+\.\d+/) || [])[0];
+      if (v.exitCode === 0 && version) found.push({ name, path: p, version });
+    }
+    state.js = found;
+    return found;
+  }
+
   async function refreshVersions() {
     const p = paths();
+    await findJs();
     state.ytdlp = await version(p.ytdlp);
     state.gdl = await version(p.gdl);
     state.ready = !!state.ytdlp && (await missing()).length === 0;
@@ -222,7 +247,7 @@ const Engines = (() => {
   }
 
   return {
-    init, missing, installMissing, installOne, refreshVersions, checkYtdlpUpdate, updateYtdlp, updateGdl,
+    init, missing, installMissing, installOne, refreshVersions, findJs, checkYtdlpUpdate, updateYtdlp, updateGdl,
     plan, paths, state,
     get dir() { return dir; }, get jobs() { return jobs; }, get root() { return root; },
     hasGdl: () => !!plan().gdl,

@@ -502,6 +502,7 @@ function renderEngines() {
     ['yt-dlp', st.ytdlp],
     ['FFmpeg', '6.1.1'],
     ['QuickJS-ng', '0.18.0'],
+    ...(st.js || []).map((j) => [j.name === 'node' ? 'Node.js' : 'Deno', j.version]),
     ['gallery-dl', st.gdl || (Engines.hasGdl() ? T('sNotInstalled') : '—')],
   ];
   $('#engines').innerHTML = '';

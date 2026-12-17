@@ -63,13 +63,21 @@ const Grab = (() => {
       '--fragment-retries 5',
       '--concurrent-fragments 4',
     ];
+    for (const js of Engines.state.js || []) lines.push(`--js-runtimes ${Sys.cq(js.name + ':' + js.path)}`);
     if (settings.browser && settings.browser !== 'none') lines.push(`--cookies-from-browser ${Sys.cq(settings.browser)}`);
     return lines;
   }
 
-  function ytdlpCmd(conf, urlFile) {
-    return Sys.envPrefix() + `${Sys.q(Engines.paths().ytdlp)} --ignore-config --config-locations ${Sys.q(conf)} -a ${Sys.q(urlFile)}`;
+  // The link comes from a file (-a), or the whole reading from an earlier -J (--load-info-json).
+  function ytdlpCmd(conf, urlFile, infoFile) {
+    const what = infoFile ? `--load-info-json ${Sys.q(infoFile)}` : `-a ${Sys.q(urlFile)}`;
+    return Sys.envPrefix() + `${Sys.q(Engines.paths().ytdlp)} --ignore-config --config-locations ${Sys.q(conf)} ${what}`;
   }
+
+  // A YouTube reading can start the download straight away for a while, instead of reading
+  // the link a second time. Its video addresses expire after a few hours; stay well inside.
+  const REUSE_MS = 20 * 60 * 1000;
+  const reusable = (s) => s.kind === 'media' && s.infoFile && /^youtube$/i.test(s.site || '') && Date.now() - s.readAt < REUSE_MS;
 
   // gallery-dl's Windows build ignores PYTHONUTF8 and prints in the system code page, which
   // turns Hebrew folder names into garbage. Its own config can force UTF-8, line by line.
@@ -125,9 +133,21 @@ const Grab = (() => {
     const r = await h.promise;
     if (r.cancelled) return { cancelled: true };
     let info = null;
-    try { info = JSON.parse(r.out.trim().split(/\r?\n/).filter((l) => l.startsWith('{')).pop() || ''); } catch (e) { info = null; }
+    const line = r.out.trim().split(/\r?\n/).filter((l) => l.startsWith('{')).pop() || '';
+    try { info = JSON.parse(line); } catch (e) { info = null; }
     if (!info || r.code !== 0) return { error: errorFrom(r.err || r.out) };
-    return { info };
+    let infoFile = '';
+    if (info._type !== 'playlist') {
+      infoFile = Sys.join(Engines.jobs, `${Date.now().toString(36)}-${++jobSeq}.info.json`);
+      try { await Neutralino.filesystem.writeFile(infoFile, line); } catch (e) { infoFile = ''; }
+    }
+    return { info, infoFile };
+  }
+
+  function summaryOf(y, url) {
+    const s = summarize(y.info, url);
+    if (y.infoFile) Object.assign(s, { infoFile: y.infoFile, readAt: Date.now() });
+    return s;
   }
 
   function summarize(info, url) {
@@ -223,7 +243,7 @@ const Grab = (() => {
       const g = await tryGdl();
       if (g.summary || g.cancelled) return g;
       const y = await analyzeYtdlp(url, settings, wholePlaylist, holder);
-      if (y.info) return { summary: summarize(y.info, url) };
+      if (y.info) return { summary: summaryOf(y, url) };
       return g;
     }
     let y = await analyzeYtdlp(url, settings, wholePlaylist, holder);
@@ -236,7 +256,7 @@ const Grab = (() => {
       if (v.info) { y = v; url = player; }
     }
     if (y.info) {
-      const s = summarize(y.info, url);
+      const s = summaryOf(y, url);
       if (s.kind !== 'image') return { summary: s };
       const g = await tryGdl();
       return g.summary ? g : { summary: s };
@@ -319,6 +339,7 @@ const Grab = (() => {
     ];
     const conf = await writeJob(lines);
     const urls = await writeUrls([s.url]);
+    let reuse = reusable(s);
     const files = [];
     let moving = Promise.resolve();
     const relocate = async (f) => {
@@ -331,40 +352,49 @@ const Grab = (() => {
       cb.file(target);
     };
     let part = 0, lastFmt = '', item = 1, items = playlist ? (s.count || 1) : 1, hasTwoParts = false;
-    const h = Sys.run(ytdlpCmd(conf, urls), {
-      onLine: (line) => {
-        if (line.startsWith('@@P ')) {
-          const [done, total, est, speed, eta, vc, ac, fmt] = line.slice(4).split('|');
-          if (fmt !== lastFmt) { if (lastFmt) part++; lastFmt = fmt; }
-          if (vc && vc !== 'none' && vc !== 'NA' && (!ac || ac === 'none')) hasTwoParts = true;
-          const tot = Number(total) || Number(est) || 0;
-          const f = tot ? Math.min(1, Number(done) / tot) : 0;
-          // video+audio come as two downloads: video ~90% of the bar, audio the rest
-          let frac = f;
-          if (hasTwoParts) frac = part === 0 ? f * 0.9 : 0.9 + f * 0.1;
-          const overall = (item - 1 + frac) / items;
-          cb.progress({ frac: overall, speed: Number(speed) || 0, eta: Number(eta) || 0, stage: 'download', part: hasTwoParts ? part + 1 : 0, item, items, total: tot });
-        } else if (line.startsWith('@@PP ')) {
-          const [pp, st] = line.slice(5).split('|');
-          if (st === 'started') cb.progress({ stage: ppStage(pp), item, items });
-        } else if (line.startsWith('@@N ')) {
-          const [idx, n] = line.slice(4).split('|');
-          item = Number(idx) || item; if (Number(n)) items = Number(n);
-          part = 0; lastFmt = ''; hasTwoParts = false;
-          cb.progress({ frac: (item - 1) / items, stage: 'start', item, items });
-        } else if (line.startsWith('@@F ')) {
-          const f = line.slice(4).trim();
-          if (f && f !== 'NA') moving = moving.then(() => relocate(f)).catch(() => {});
-        }
-      },
-    });
-    h.promise = h.promise.then(async (r) => {
+    const onLine = (line) => {
+      if (line.startsWith('@@P ')) {
+        const [done, total, est, speed, eta, vc, ac, fmt] = line.slice(4).split('|');
+        if (fmt !== lastFmt) { if (lastFmt) part++; lastFmt = fmt; }
+        if (vc && vc !== 'none' && vc !== 'NA' && (!ac || ac === 'none')) hasTwoParts = true;
+        const tot = Number(total) || Number(est) || 0;
+        const f = tot ? Math.min(1, Number(done) / tot) : 0;
+        // video+audio come as two downloads: video ~90% of the bar, audio the rest
+        let frac = f;
+        if (hasTwoParts) frac = part === 0 ? f * 0.9 : 0.9 + f * 0.1;
+        const overall = (item - 1 + frac) / items;
+        cb.progress({ frac: overall, speed: Number(speed) || 0, eta: Number(eta) || 0, stage: 'download', part: hasTwoParts ? part + 1 : 0, item, items, total: tot });
+      } else if (line.startsWith('@@PP ')) {
+        const [pp, st] = line.slice(5).split('|');
+        if (st === 'started') cb.progress({ stage: ppStage(pp), item, items });
+      } else if (line.startsWith('@@N ')) {
+        const [idx, n] = line.slice(4).split('|');
+        item = Number(idx) || item; if (Number(n)) items = Number(n);
+        part = 0; lastFmt = ''; hasTwoParts = false;
+        cb.progress({ frac: (item - 1) / items, stage: 'start', item, items });
+      } else if (line.startsWith('@@F ')) {
+        const f = line.slice(4).trim();
+        if (f && f !== 'NA') moving = moving.then(() => relocate(f)).catch(() => {});
+      }
+    };
+    let cur = null;
+    const h = { cancelled: false, kill: async () => { h.cancelled = true; if (cur) await cur.kill(); } };
+    const once = (fromReading) => {
+      part = 0; lastFmt = ''; hasTwoParts = false;
+      cur = Sys.run(ytdlpCmd(conf, urls, fromReading ? s.infoFile : ''), { onLine });
+      return cur.promise;
+    };
+    h.promise = (async () => {
+      let r = await once(reuse);
+      // The earlier reading went stale or was refused: read the link again, once.
+      if (reuse && r.code !== 0 && !r.cancelled && !h.cancelled && !files.length) { reuse = false; r = await once(false); }
+      if (h.cancelled) r.cancelled = true;
       await moving;
       await Sys.rmrf(work);
       if (r.cancelled) return { cancelled: true, files };
       if (r.code === 0 || files.length) return { ok: true, files, partial: r.code !== 0 ? errorFrom(r.err) : null };
       return { ok: false, files, error: errorFrom(r.err || r.out) };
-    });
+    })();
     return h;
   }
 

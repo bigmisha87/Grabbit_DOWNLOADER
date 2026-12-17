@@ -76,7 +76,7 @@ function load(files, name, extra = {}) {
 const real = load(['sys.js', 'engines.js'], '({ Sys, Engines })');
 // Before init() the app's paths are relative; put them in the real engines folder.
 const enginePaths = Object.fromEntries(Object.entries(real.Engines.paths()).map(([k, p]) => [k, path.join(ENGINES, p)]));
-const Engines = { dir: ENGINES, jobs: path.join(TMP, 'jobs'), root: TMP, paths: () => enginePaths, hasGdl: () => !(MAC && process.arch !== 'arm64') };
+const Engines = { dir: ENGINES, jobs: path.join(TMP, 'jobs'), root: TMP, paths: () => enginePaths, hasGdl: () => !(MAC && process.arch !== 'arm64'), state: real.Engines.state };
 
 export const { Sys, Grab } = load(['sys.js', 'grab.js'], '({ Sys, Grab })', { Engines });
 const I18N = load(['i18n.js'], 'I18N');
@@ -126,12 +126,14 @@ export async function versions() {
     return r.stdOut.trim().split(/\s+/)[0] || 'does not answer';
   };
   const [ytdlp, gdl] = await Promise.all([v(enginePaths.ytdlp), v(enginePaths.gdl)]);
-  return { 'yt-dlp': ytdlp, 'gallery-dl': gdl };
+  const js = Object.fromEntries(Engines.state.js.map((j) => [j.name, j.version]));
+  return { 'yt-dlp': ytdlp, 'gallery-dl': gdl, ...js, quickjs: existsSync(enginePaths.qjs) ? '0.18.0 (used when there is no Node.js or Deno)' : 'not installed' };
 }
 
 /* ---------- temporary folder ---------- */
 export async function openWorkspace() {
   await fs.mkdir(Engines.jobs, { recursive: true });
+  await real.Engines.findJs(); // Node.js or Deno on this computer reads YouTube faster
   // Clear what a connection that was closed by force left behind.
   for (const name of readdirSync(TMP_ALL)) {
     const pid = Number(name);

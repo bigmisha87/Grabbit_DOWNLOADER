@@ -43,7 +43,7 @@ Read this first, then `README.md` and `CREDITS.txt`.
 - **Tested on real Windows 11 (16.12.2026)** with real links:
   - Downloaded: YouTube (MP4, MP3, WAV), Instagram reels and multi-video posts, TikTok, Facebook, Pinterest (video and image), SoundCloud, Behance, Vimeo (through its embed player), an X image.
   - Read but not downloaded: a YouTube Short.
-  - Reading a YouTube link takes about 15 seconds, mostly QuickJS; the same link with Node took about 7. The download then reads the link again.
+  - Reading a YouTube link: about 4.5 seconds when Node.js or Deno is installed, about 15 with QuickJS alone. The download then starts within about a second (see Speed).
   - Instagram picture posts, and the Reddit link tried, asked for a login. "Sign in with your browser" is not tested.
 - **Not tested:** real macOS. `download/Grabbit-Mac.zip` was rebuilt on 16.12.2026 with the same code as Windows, and its structure and signature were checked, but it was never opened on a Mac.
   - The Neutralinojs Mac program is marked as built for macOS 15.0, while `Info.plist` and the README promise 10.15. Check on an older Mac before relying on that.
@@ -96,6 +96,11 @@ app/                     the unpacked Grabbit.exe used on Misha's computer (not 
 - **yt-dlp** (latest): `yt-dlp_win.zip` / `yt-dlp_macos.zip`. These are onedir builds, so they start fast.
 - **FFmpeg + FFprobe 6.1.1**: from `eugeneware/ffmpeg-static`, tag `b6.1.1`, `.gz` files.
 - **QuickJS-ng v0.18.0**: yt-dlp needs a JS runtime for YouTube. It is passed as `--js-runtimes quickjs:<path>`.
+
+**Speed**
+- `Engines.findJs()` looks for Node.js and Deno already on the computer (`where` on Windows; the login shell and the usual folders on Mac, whose Dock apps get a short PATH). Each one found is added as another `--js-runtimes`. yt-dlp ranks them deno > node > quickjs and skips one that is too old, so QuickJS stays the fallback. Nothing extra is downloaded.
+- Reading a single video saves its `-J` output as `<id>.info.json`. For YouTube, a download within 20 minutes uses `--load-info-json` instead of reading the link again. If that fails before any file is saved, it reads the link once more by itself.
+- Measured on Windows 11, one YouTube link: reading 4.5 s with Node, 14.7 s with QuickJS alone; the download starts 0.9 s after the click.
 - **gallery-dl**: from `gdl-org/builds` nightly. Installed only when an image link is first used. There is no build for Intel Macs.
 
 **Installing per OS**
