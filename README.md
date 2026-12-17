@@ -10,7 +10,7 @@
 
 ## הורדה
 - **Windows 10 / 11**: [Grabbit-Windows.zip](https://github.com/bigmisha87/Grabbit_DOWNLOADER/raw/main/download/Grabbit-Windows.zip) (1.4MB). פותחים ומפעילים את `Grabbit.exe`.
-- **Mac**: [Grabbit-Mac.zip](https://github.com/bigmisha87/Grabbit_DOWNLOADER/raw/main/download/Grabbit-Mac.zip) (2.5MB). פותחים ומפעילים את `Grabbit.app`. עובד על M1 ומעלה ועל Intel, macOS 10.15 ומעלה.
+- **Mac**: [Grabbit-Mac.zip](https://github.com/bigmisha87/Grabbit_DOWNLOADER/raw/main/download/Grabbit-Mac.zip) (2.5MB). פותחים ומפעילים את `Grabbit.app`. עובד על M1 ומעלה ועל Intel, macOS 15 (Sequoia) ומעלה.
 
 גרסה 1.0.0, ראשונה, שעדיין נבדקת על Windows ועל Mac.
 

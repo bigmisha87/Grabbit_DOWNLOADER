@@ -46,7 +46,16 @@ Read this first, then `README.md` and `CREDITS.txt`.
   - Reading a YouTube link: about 4.5 seconds when Node.js or Deno is installed, about 15 with QuickJS alone. The download then starts within about a second (see Speed).
   - Instagram picture posts, and the Reddit link tried, asked for a login. "Sign in with your browser" is not tested.
 - **Not tested:** real macOS. `download/Grabbit-Mac.zip` was rebuilt on 16.12.2026 with the same code as Windows, and its structure and signature were checked, but it was never opened on a Mac.
-  - The Neutralinojs Mac program is marked as built for macOS 15.0, while `Info.plist` and the README promise 10.15. Check on an older Mac before relying on that.
+  - The Neutralinojs 6.11.0 Mac program needs macOS 15.0 or later: both halves (Apple Silicon and Intel) say so in the program itself. Since 17.12.2026 `Info.plist` (`LSMinimumSystemVersion` 15.0), the README and README-Mac.txt say so too, so an older Mac gets a clear "needs a newer macOS" message instead of a crash. Supporting older Macs would need an older Neutralinojs build.
+  - **The Mac test, when the owner opens it on their Mac:**
+    1. Download `Grabbit-Mac.zip` from the README link in a browser, not from a git clone, so the Mac treats it like any user's download.
+    2. Unzip, drag to Applications, open. Expect the "Apple cannot check the app" message once, then System Settings > Privacy & Security > Open Anyway. Note the exact wording for README-Mac.txt.
+    3. First launch fetches the engines. Check all four arrive and Settings lists their versions.
+    4. Opened from the Dock, the app gets a short PATH. Check whether Settings lists Node.js or Deno when one is installed (`Engines.findJs()` asks the login shell), and time a YouTube link: about 4.5 s with one, about 15 s without.
+    5. YouTube MP4 1080p, MP3 and WAV of the same video; an Instagram reel; a Pinterest image. Play and Show in Finder from a card.
+    6. Change the save folder; paste from the clipboard; switch language and theme; the view options; resize the window small and large.
+    7. Cancel a download midway, then quit during a download: Activity Monitor should show no `yt-dlp` or `ffmpeg` left.
+    8. The MCP server: `cd mcp && npm ci && node test/smoke.js --real`, then register it with `claude mcp add --scope user grabbit -- node <full path>/mcp/src/index.js`.
 - **Windows Defender blocks the Neutralinojs 6.11.0 zip** that `build.sh` downloads (`Trojan:Win32/Suschil!rfn`). It may be a false positive, but that is not confirmed.
   - Grabbit.exe itself scans clean.
   - The current Windows build was made without that zip: `neu build` for `resources.neu`, then postject put it into the previous clean Grabbit.exe.
