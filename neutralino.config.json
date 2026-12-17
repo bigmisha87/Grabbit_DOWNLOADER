@@ -33,6 +33,7 @@
     "clipboard.writeText",
     "window.setTitle",
     "window.focus",
+    "window.setMainMenu",
     "events.*",
     "app.getConfig"
   ],

@@ -42,6 +42,7 @@ function applyLang() {
   mark('#sLang button', (b) => b.dataset.lang === lang);
   if (App.summary && !$('#card').hidden) renderCard();
   App.jobs.forEach((j) => { j.drawn = ''; renderJob(j); });
+  setMacMenu();
 }
 
 function applyTheme() {
@@ -684,12 +685,50 @@ function afterReady() {
   setTimeout(() => autoUpdate(false), 4000);
 }
 
+// Closing the window and Quit in the Mac menu both end here: stop every download first.
+async function quitApp() {
+  for (const j of App.jobs) if (j.handle) await j.handle.kill();
+  // Without this, a half-downloaded file stays in the work folder until the next start.
+  if (Engines.root) {
+    await new Promise((r) => setTimeout(r, 300));
+    await Sys.rmrf(Sys.join(Engines.root, 'work')).catch(() => {});
+  }
+  Neutralino.app.exit();
+}
+
+/* The Mac menu bar. Without it the Grabbit menu is empty: no Quit, and Cmd+C, Cmd+V and
+   the other editing keys do nothing in the link box. Set again when the language changes. */
+function setMacMenu() {
+  if (!Sys.isMac()) return;
+  const item = (id, key, action, shortcut = '') => ({ id, text: T(key), action, shortcut });
+  Neutralino.window.setMainMenu([
+    { id: 'app', text: 'Grabbit', menuItems: [
+      item('hide', 'menuHide', 'hide:', 'h'),
+      item('hideOthers', 'menuHideOthers', 'hideOtherApplications:'),
+      item('showAll', 'menuShowAll', 'unhideAllApplications:'),
+      { text: '-' },
+      item('quit', 'menuQuit', 'menuCallback:', 'q'),
+    ] },
+    { id: 'edit', text: T('menuEdit'), menuItems: [
+      item('undo', 'menuUndo', 'undo:', 'z'),
+      item('redo', 'menuRedo', 'redo:', 'Z'),
+      { text: '-' },
+      item('cut', 'menuCut', 'cut:', 'x'),
+      item('copy', 'menuCopy', 'copy:', 'c'),
+      item('paste', 'menuPaste', 'paste:', 'v'),
+      item('selectAll', 'menuSelectAll', 'selectAll:', 'a'),
+    ] },
+    { id: 'window', text: T('menuWindow'), menuItems: [
+      item('minimize', 'menuMinimize', 'performMiniaturize:', 'm'),
+      item('close', 'close', 'performClose:', 'w'),
+    ] },
+  ]).catch(() => {});
+}
+
 async function main() {
   Neutralino.init();
-  Neutralino.events.on('windowClose', async () => {
-    for (const j of App.jobs) if (j.handle) await j.handle.kill();
-    Neutralino.app.exit();
-  });
+  Neutralino.events.on('windowClose', quitApp);
+  Neutralino.events.on('mainMenuItemClicked', (e) => { if (e.detail && e.detail.id === 'quit') quitApp(); });
   Neutralino.events.on('windowFocus', () => checkClipboard());
   await loadSettings();
   applyTheme();

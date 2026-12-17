@@ -48,7 +48,7 @@ const Engines = (() => {
     await Sys.mkdirp(dir);
     await Sys.mkdirp(jobs);
     if (Sys.isWin()) platform = 'win';
-    else if (Sys.isMac()) platform = window.NL_ARCH === 'arm64' ? 'mac-arm64' : 'mac-x64';
+    else if (Sys.isMac()) platform = (await appleSilicon()) ? 'mac-arm64' : 'mac-x64';
     else platform = 'linux';
     await Sys.rmrf(Sys.join(root, 'work'));
     // Clear job files left from last time.
@@ -58,10 +58,27 @@ const Engines = (() => {
     } catch (e) { /* fine */ }
   }
 
+  /* Neutralino calls Apple Silicon 'arm', never 'arm64'. The sysctl answer also holds when
+     Grabbit itself runs through Rosetta. */
+  async function appleSilicon() {
+    if (['arm', 'arm64'].includes(window.NL_ARCH)) return true;
+    return ((await Sys.exec('sysctl -n hw.optional.arm64 2>/dev/null')).stdOut || '').trim() === '1';
+  }
+
+  /* An Intel-only engine on Apple Silicon. Earlier builds installed those there (they run only
+     through Rosetta), so they count as missing and are fetched again. */
+  async function wrongArch(path) {
+    if (platform !== 'mac-arm64') return false;
+    const kind = (await Sys.exec(`file -b ${Sys.q(path)}`)).stdOut || '';
+    return /x86_64/.test(kind) && !/arm64/.test(kind);
+  }
+
   async function missing() {
     const p = paths();
     const need = [];
-    for (const k of ['ytdlp', 'ffmpeg', 'ffprobe', 'qjs']) if (!(await Sys.exists(p[k]))) need.push(k);
+    for (const k of ['ytdlp', 'ffmpeg', 'ffprobe', 'qjs']) {
+      if (!(await Sys.exists(p[k])) || (await wrongArch(p[k]))) need.push(k);
+    }
     return need;
   }
 
@@ -139,6 +156,8 @@ const Engines = (() => {
       await Sys.rmrf(old);
     } else if (item.kind === 'gz') {
       const out = p[key];
+      // A new file, not the old one rewritten: macOS keeps the old signature of a rewritten file.
+      await Sys.rmrf(out);
       const g = await gunzip(tmp, out);
       if (g.code !== 0) throw new Error(`unpack ${item.label}: ${lastLine(g.err)}`);
       await finishUnix(out);

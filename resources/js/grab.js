@@ -278,10 +278,12 @@ const Grab = (() => {
     const a = [];
     if (choice.type === 'video') {
       a.push("-f 'bv*+ba/b'");
-      const sort = [];
-      if (choice.quality && choice.quality !== 'best') sort.push(`res:${choice.quality}`);
-      if (settings.compat) sort.push('vcodec:h264', 'acodec:aac');
+      // Resolution comes first. Sorting by audio codec before it made "Best" with compat pick
+      // YouTube's 360p file, the only one with AAC sound inside.
+      const sort = [choice.quality && choice.quality !== 'best' ? `res:${choice.quality}` : 'res'];
+      if (settings.compat) sort.push('vcodec:h264');
       sort.push('fps');
+      if (settings.compat) sort.push('acodec:aac');
       a.push(`-S ${Sys.cq(sort.join(','))}`);
       a.push('--merge-output-format mp4', '--remux-video mp4', '--embed-metadata');
     } else {

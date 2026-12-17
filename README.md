@@ -16,6 +16,10 @@
 
 ההוראות לפתיחה הראשונה נמצאות בקובץ README.txt שבתוך כל ZIP. בפתיחה הראשונה Grabbit מוריד את המנועים שלו, בערך 100MB, פעם אחת.
 
+**פותחים במק בפעם הראשונה?** המק יציג אזהרה, כי ל-Grabbit אין חתימה בתשלום של Apple. [מדריך עם צילומי מסך](docs/mac/README.md) מראה איך פותחים אותו, בערך דקה, פעם אחת בלבד.
+
+*First time on a Mac? Your Mac shows a warning because Grabbit has no paid Apple signature. [This guide with screenshots](docs/mac/README.md) shows how to open it, once.*
+
 ## חיבור למודלים (MCP)
 אפשר לתת לכל תוכנת בינה מלאכותית שתומכת ב־MCP להוריד עם Grabbit. ההוראות נמצאות ב־[`mcp/README.md`](mcp/README.md).
 
